@@ -40,7 +40,7 @@ export default function ReviewCard({ review: r, showRestaurant = false, onReply,
       {r.comment && <p className="review-comment">{r.comment}</p>}
       {r.dishes.length > 0 && (
         <p className="review-dish-list">
-          {r.dishes.map(d => <span key={d.name}>{d.name} <Stars value={d.rating} size={11} /></span>)}
+          {r.dishes.map((d, i) => <span key={i}>{d.name} <Stars value={d.rating} size={11} /></span>)}
         </p>
       )}
       {r.photo && (

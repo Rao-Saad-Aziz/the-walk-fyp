@@ -68,7 +68,7 @@ python manage.py test core
 ```
 Covers login and data isolation between restaurants, password rules, the order workflow,
 private order tracking, upload checks, rate limits, menu editing, open/closed and sold-out rules,
-notes, requesting and paying the bill, the admin sales report and customer reviews (51 tests). Uses a temporary database, never `db.sqlite3`.
+notes, requesting and paying the bill, the admin sales report, customer reviews and drinks (54 tests). Uses a temporary database, never `db.sqlite3`.
 
 ## Features
 - Separate login for admin and restaurant accounts; each restaurant only sees its own menu and orders
@@ -82,6 +82,8 @@ notes, requesting and paying the bill, the admin sales report and customer revie
 - Customers can add a note to each item ("no onions") and to the whole order ("nut allergy"); restaurants see them highlighted on the order
 - Customer menus refresh every 30 s, so sold-out items and closed restaurants show up without reloading
 - Menus grouped by category with a search box and a ⭐ Featured section; the home page has a dish/restaurant search and a "Featured dishes" strip
+- **Drinks** are their own type of item: a separate "Drinks & extras" section in each menu, an "Add a drink?" suggestion in the cart once food is added, and a separate "Your drinks" panel (with a quick add form) for restaurants
+- Home page: animated headline ("Your table. Your burger 🍔 / shawarma 🌯 / fries 🍟 / pizza 🍕 / drink 🥤" — tap the word to see those dishes), drifting food emojis, and food shortcut chips (Burgers, Shawarma, Fries, Pizza, Drinks)
 - Sponsored restaurants get their own row and are no longer repeated in the main list
 - **Request the bill:** the customer sees one running bill across all restaurants they ordered from and can ask for it; staff get a chime and a "Bills requested" panel grouped by table, then mark it paid (admin settles the whole table, a restaurant its own share). Paid orders can't be cancelled
 - **Customer reviews:** once an order is served, the customer can rate it (1–5 stars, optional comment, name, photo and stars per dish). Only the person holding the order's tracking code can review it, once, so every review is a "Verified order". Ratings show on restaurant cards, menus and dishes; each menu has a Reviews section with a star breakdown (tap a bar to filter), sorting and "Load more". Restaurants reply publicly; the admin can hide abusive reviews (they stop counting)

@@ -40,7 +40,8 @@ export function ChartCard({ title, note, rows, format, unit, children }: {
         <table className="chart-table">
           <thead><tr><th></th><th>{unit}</th></tr></thead>
           <tbody>
-            {rows.map(r => <tr key={r.label}><td>{r.label}{r.detail && <small> · {r.detail}</small>}</td><td>{format(r.value)}</td></tr>)}
+            {/* Keyed by position: two restaurants can sell a dish with the same name (e.g. "Cola"). */}
+            {rows.map((r, i) => <tr key={i}><td>{r.label}{r.detail && <small> · {r.detail}</small>}</td><td>{format(r.value)}</td></tr>)}
           </tbody>
         </table>
       ) : children}
@@ -64,7 +65,7 @@ export function ColumnChart({ rows, format, labelEvery }: { rows: ChartRow[]; fo
         <div className="col-bars">
           {rows.map((r, i) => (
             <div
-              key={r.label}
+              key={i}
               className={`col-slot ${hover === i ? "hover" : ""}`}
               tabIndex={0}
               aria-label={`${r.label}: ${format(r.value)}${r.detail ? `, ${r.detail}` : ""}`}
@@ -86,7 +87,7 @@ export function ColumnChart({ rows, format, labelEvery }: { rows: ChartRow[]; fo
       </div>
       <div className="col-labels">
         {/* A label needs a few columns of room to its right, so none is printed in the last stretch. */}
-        {rows.map((r, i) => <span key={r.label}>{i % every === 0 && i <= rows.length - every ? r.label : ""}</span>)}
+        {rows.map((r, i) => <span key={i}>{i % every === 0 && i <= rows.length - every ? r.label : ""}</span>)}
       </div>
     </div>
   );
@@ -97,8 +98,8 @@ export function BarList({ rows, format }: { rows: ChartRow[]; format: (n: number
   const top = Math.max(...rows.map(r => r.value), 1);
   return (
     <ul className="bar-list">
-      {rows.map(r => (
-        <li key={r.label} tabIndex={0} title={`${r.label}: ${format(r.value)}${r.detail ? ` · ${r.detail}` : ""}`}>
+      {rows.map((r, i) => (
+        <li key={i} tabIndex={0} title={`${r.label}: ${format(r.value)}${r.detail ? ` · ${r.detail}` : ""}`}>
           <span className="bar-list-label">{r.label}{r.detail && <small>{r.detail}</small>}</span>
           <span className="bar-list-track">
             <span className="bar-list-bar" style={{ width: `calc((100% - 92px) * ${r.value / top})` }} />

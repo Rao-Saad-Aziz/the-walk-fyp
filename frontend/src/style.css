@@ -300,3 +300,60 @@ details summary.order-group{cursor:pointer}
 .review-reply-form{display:flex;flex-direction:column;gap:8px}
 .menu-reviews{margin-top:28px;border-top:1px solid #eee;padding-top:18px}
 @media(max-width:720px){.review-summary{grid-template-columns:1fr;gap:12px}}
+
+/* --- Animated food headline, floating emojis, food chips, drinks --- */
+.hero{position:relative;overflow:hidden}
+.hero>*:not(.floaters){position:relative;z-index:1}
+.food-word{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;cursor:default;display:inline-grid;text-align:left;vertical-align:baseline;white-space:nowrap}
+.fw-sizer,.fw-current{grid-area:1/1;white-space:nowrap}
+.fw-sizer{visibility:hidden}
+.food-word.is-food{cursor:pointer;color:#c2410c}
+.food-word.is-food:hover .fw-char,.food-word.is-food:focus-visible .fw-char{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.fw-char{display:inline-block;white-space:pre}
+.fw-emoji{display:inline-block;margin-left:.18em}
+.floaters{position:absolute;inset:0;pointer-events:none;z-index:0}
+/* Kept in the right-hand strip so they never sit on top of the headline. */
+.floater{position:absolute;font-size:40px;opacity:.85;user-select:none}
+.floater:nth-child(1){right:6%;top:10%}
+.floater:nth-child(2){right:17%;top:24%;font-size:34px}
+.floater:nth-child(3){right:4%;top:46%;font-size:34px}
+.floater:nth-child(4){right:15%;top:60%;font-size:36px}
+.floater:nth-child(5){right:7%;top:78%;font-size:30px}
+.floater:nth-child(6){right:21%;top:84%;font-size:26px}
+@media(max-width:1000px){.floater:nth-child(2),.floater:nth-child(4),.floater:nth-child(6){display:none}}
+.food-chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;scroll-margin-top:12px}
+.food-chips button{border-radius:20px;padding:8px 14px;font-weight:600;font-size:13px;background:#fff}
+.food-chips button.active{background:#111;color:#fff;border-color:#111}
+.drinks-section{background:#f2f8ff;border:1px solid #d6e6fa;border-radius:14px;padding:12px}
+.drink-list{display:flex;flex-direction:column;gap:6px}
+.drink-row{display:grid;grid-template-columns:44px 1fr auto auto;gap:12px;align-items:center;background:#fff;border:1px solid #e3edf8;border-radius:10px;padding:8px 10px}
+.drink-row.sold-out .drink-info,.drink-row.sold-out .drink-thumb{opacity:.55}
+.drink-thumb{width:44px;height:44px;border-radius:10px;background:#eaf3fd;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden;flex:0 0 auto}
+.drink-thumb img{width:100%;height:100%;object-fit:cover}
+.drink-info{display:flex;flex-direction:column;min-width:0}
+.drink-info small{color:#777;font-size:12px}
+.drink-price{font-size:14px;white-space:nowrap}
+.upsell{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px dashed #9cc4ee;border-radius:12px;background:#f2f8ff}
+.upsell-title{font-weight:700;font-size:13px}
+.upsell-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.upsell-drink{display:flex;align-items:center;gap:8px;flex:0 0 auto;border-radius:12px;padding:5px 10px 5px 5px;background:#fff;text-align:left}
+.upsell-drink .drink-thumb{width:32px;height:32px;font-size:16px}
+.upsell-drink span:not(.drink-thumb){display:flex;flex-direction:column;font-size:12px;font-weight:600}
+.upsell-drink small{font-weight:400;color:#777}
+.drinks-panel{border-color:#d6e6fa}
+.drink-add{display:grid;grid-template-columns:2fr 2fr 1fr auto auto;gap:10px;align-items:end;margin-top:14px;padding-top:14px;border-top:1px solid #eee}
+.drink-add label:not(.upload-btn-compact){display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.drink-add input:not([type=file]){padding:10px;border:1px solid #d5d5d0;border-radius:8px;font:inherit;width:100%;box-sizing:border-box}
+@media(max-width:720px){
+  .floater{font-size:22px!important;opacity:.5}
+  .floater:nth-child(n+3){display:none}
+  .floater:nth-child(1){right:5%;top:5%}
+  .floater:nth-child(2){display:inline;right:16%;top:5%}
+  .drink-row{grid-template-columns:40px 1fr auto}
+  .drink-row>:last-child{grid-column:2/4;justify-self:end}
+  .drink-add{grid-template-columns:1fr}
+}
+
+/* Round close button: no inherited button padding, icon centred, never squashed. */
+.btn-close-modal{padding:0;flex:0 0 36px;min-width:36px;display:flex;align-items:center;justify-content:center}
+.btn-close-modal svg{display:block}

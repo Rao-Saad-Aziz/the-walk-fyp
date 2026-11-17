@@ -41,6 +41,10 @@ class MenuItem(models.Model):
     featured = models.BooleanField(default=False)
     available = models.BooleanField(default=True)  # False = hidden from the customer menu
     sold_out = models.BooleanField(default=False)  # still shown, but can't be ordered right now
+    # Drinks get their own section in the customer's menu ("Drinks & extras") and their own panel
+    # for the restaurant, so the type is stored instead of guessed from the category name.
+    KINDS = [("food", "Food"), ("drink", "Drink")]
+    kind = models.CharField(max_length=10, choices=KINDS, default="food")
 
     def __str__(self):
         return self.name

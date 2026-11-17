@@ -533,3 +533,27 @@ class ReviewTests(BaseTest):
         self.assertEqual(res.status_code, 201)
         self.assertTrue(res.json()["photo"])
         self.assertEqual(res.json()["dishes"], [{"name": "Burger", "rating": 4}])
+
+
+class DrinkTests(BaseTest):
+    def test_items_are_food_unless_marked_as_drinks(self):
+        self.auth_as("alpha")
+        food = self.client.post("/api/menu-items/", {"name": "Wrap", "price": "300", "category": "Wraps"}, format="json").json()
+        drink = self.client.post("/api/menu-items/", {"name": "Lassi", "price": "250", "kind": "drink",
+                                                      "category": "Whatever", "description": "Sweet"}, format="json").json()
+        self.assertEqual(food["kind"], "food")
+        self.assertEqual((drink["kind"], drink["category"]), ("drink", "Drinks"))  # drinks always group together
+        bad = self.client.post("/api/menu-items/", {"name": "X", "price": "1", "kind": "snack"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+
+    def test_drinks_order_like_any_item(self):
+        lassi = MenuItem.objects.create(restaurant=self.alpha, name="Lassi", category="Drinks", kind="drink", price=250)
+        res = self.place_order(self.alpha, [(self.burger, 1), (lassi, 2)])
+        self.assertEqual((res.status_code, res.json()["total"]), (201, "1000.00"))
+
+    def test_seed_demo_adds_drinks_and_shawarma_without_duplicates(self):
+        from django.core.management import call_command
+        call_command("seed_demo", stdout=io.StringIO())
+        call_command("seed_demo", stdout=io.StringIO())  # safe to run twice
+        self.assertEqual(MenuItem.objects.filter(kind="drink", restaurant__name="Holihens").count(), 2)
+        self.assertEqual(MenuItem.objects.filter(name="Chicken Shawarma").count(), 1)

@@ -112,6 +112,13 @@ class MenuItemSerializer(serializers.ModelSerializer):
     def validate_category(self, value):
         return value.strip() or "Main"
 
+    def validate(self, attrs):
+        # Drinks always live in the "Drinks" category, so they group together on every menu.
+        kind = attrs.get("kind", getattr(self.instance, "kind", "food"))  # editing keeps the item's type
+        if kind == "drink":
+            attrs["category"] = "Drinks"
+        return attrs
+
     def to_internal_value(self, data):
         return super().to_internal_value(_drop_empty_file_field(data, "image"))
 

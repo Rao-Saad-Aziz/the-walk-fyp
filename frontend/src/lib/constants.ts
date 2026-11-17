@@ -47,3 +47,18 @@ export const STORE = {
   trackedOrders: "walk-orders",
   sound: "walk-sound",
 } as const;
+
+/**
+ * Food shortcuts used by the home-page chips and the animated headline.
+ * `matches` decides which dishes belong to each one (drinks use the item's type, not its name).
+ */
+export type FoodShortcut = { key: string; label: string; word: string; emoji: string; matches: (item: { name: string; category: string; kind: string }) => boolean };
+const named = (...words: string[]) => (item: { name: string; category: string }) =>
+  words.some(w => `${item.name} ${item.category}`.toLowerCase().includes(w));
+export const FOOD_SHORTCUTS: FoodShortcut[] = [
+  { key: "burger", label: "Burgers", word: "burger", emoji: "🍔", matches: named("burger") },
+  { key: "shawarma", label: "Shawarma", word: "shawarma", emoji: "🌯", matches: named("shawarma", "wrap") },
+  { key: "fries", label: "Fries", word: "fries", emoji: "🍟", matches: named("fries", "chips") },
+  { key: "pizza", label: "Pizza", word: "pizza", emoji: "🍕", matches: named("pizza") },
+  { key: "drink", label: "Drinks", word: "drink", emoji: "🥤", matches: item => item.kind === "drink" },
+];

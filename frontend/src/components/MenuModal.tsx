@@ -6,6 +6,7 @@ import { bump, flyToCart, playFlip, recordPositions, staggerIn, useAnimeScope } 
 import AnimatedNumber from "./AnimatedNumber";
 import ReviewsList from "./ReviewsList";
 import { RatingBadge } from "./Stars";
+import { CloseButton } from "./Common";
 
 type Props = {
   restaurant: Restaurant;
@@ -50,13 +51,13 @@ export default function MenuModal(props: Props) {
   // All of the menu's animations live in one anime.js scope, cleaned up when the menu closes.
   // Opening: dishes appear one after another. "flip" is a scope method used when searching (below).
   const scope = useAnimeScope(modalRef, self => {
-    if (bodyRef.current) staggerIn(bodyRef.current.querySelectorAll(".menu-section h3, .menu-item"));
-    self.add("flip", (before: Map<string, DOMRect>) => playFlip(bodyRef.current, ".menu-item", before));
+    if (bodyRef.current) staggerIn(bodyRef.current.querySelectorAll(".menu-section h3, .menu-item, .drink-row"));
+    self.add("flip", (before: Map<string, DOMRect>) => playFlip(bodyRef.current, ".menu-item, .drink-row", before));
   });
 
   // Searching: remember where each dish was, then (after React re-renders) glide them to their new spots.
   function changeQuery(next: string) {
-    beforeSearch.current = recordPositions(bodyRef.current, ".menu-item");
+    beforeSearch.current = recordPositions(bodyRef.current, ".menu-item, .drink-row");
     setQuery(next);
   }
   useLayoutEffect(() => {
@@ -65,9 +66,9 @@ export default function MenuModal(props: Props) {
     beforeSearch.current = null;
   }, [query]);
 
-  /** Add to cart, and fly the dish picture into the cart summary at the bottom. */
+  /** Add to cart, and fly the dish (or drink) picture into the cart summary at the bottom. */
   function addWithFlight(item: Item, button: HTMLElement) {
-    const picture = button.closest(".menu-item")?.querySelector(".menu-item-media") ?? null;
+    const picture = button.closest(".menu-item, .drink-row, .upsell-drink")?.querySelector(".menu-item-media, .drink-thumb") ?? null;
     props.onAdd(item);
     // Wait a frame so the cart footer exists (it appears with the first item). The flying copy lives
     // outside the menu and removes itself on landing, so it's deliberately not part of the scope.
@@ -79,10 +80,18 @@ export default function MenuModal(props: Props) {
   }
 
   // Featured dishes get their own section at the top; while searching, everything is shown by category.
+  // Drinks are kept apart from the food in their own "Drinks & extras" section.
   const searching = query.trim() !== "";
   const matching = items.filter(item => matchesQuery(item, query));
-  const featured = searching ? [] : matching.filter(item => item.featured);
-  const categories = groupByCategory(searching ? matching : matching.filter(item => !item.featured));
+  const foods = matching.filter(item => item.kind !== "drink");
+  const drinks = matching.filter(item => item.kind === "drink");
+  const featured = searching ? [] : foods.filter(item => item.featured);
+  const categories = groupByCategory(searching ? foods : foods.filter(item => !item.featured));
+
+  // "Add a drink?" in the cart: shown once there's food from this restaurant in the cart but no drink yet.
+  const orderableDrinks = restaurant.is_open ? items.filter(item => item.kind === "drink" && !item.sold_out) : [];
+  const mine = cart.filter(line => line.item.restaurant === restaurant.id);
+  const offerDrinks = orderableDrinks.length > 0 && mine.some(line => line.item.kind !== "drink") && !mine.some(line => line.item.kind === "drink");
 
   function jumpTo(sectionId: string) {
     bodyRef.current?.querySelector(`#${sectionId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -109,6 +118,34 @@ export default function MenuModal(props: Props) {
     );
   }
 
+  /** A drink: compact row with a quantity stepper, in its own section below the food. */
+  function renderDrink(item: Item) {
+    const inCart = cart.find(line => line.item.id === item.id)?.qty || 0;
+    const canOrder = restaurant.is_open && !item.sold_out;
+    return (
+      <div className={`drink-row ${item.sold_out ? "sold-out" : ""}`} key={item.id} data-flip-id={item.id}>
+        <span className="drink-thumb">{item.image ? <img src={mediaUrl(item.image)} alt="" /> : "🥤"}</span>
+        <span className="drink-info">
+          <b>{item.name}</b>
+          {item.description && <small>{item.description}</small>}
+          {item.sold_out && <span className="sold-out-badge">Sold out</span>}
+        </span>
+        <strong className="drink-price">{pkr(item.price)}</strong>
+        {inCart > 0 ? (
+          <span className="cart-qty">
+            <button type="button" className="cart-chip-qty-btn" onClick={() => props.onChangeQty(item.id, -1)} aria-label={`Remove one ${item.name}`}>-</button>
+            <b>{inCart}</b>
+            <button type="button" className="cart-chip-qty-btn" onClick={e => addWithFlight(item, e.currentTarget)} disabled={!canOrder} aria-label={`Add one ${item.name}`}>+</button>
+          </span>
+        ) : (
+          <button type="button" onClick={e => addWithFlight(item, e.currentTarget)} disabled={!canOrder}>
+            {item.sold_out ? "Sold out" : !restaurant.is_open ? "Closed" : "+ Add"}
+          </button>
+        )}
+      </div>
+    );
+  }
+
   const cartCount = cart.reduce((sum, line) => sum + line.qty, 0);
   const cartTotal = cart.reduce((sum, line) => sum + Number(line.item.price) * line.qty, 0);
   const restaurantCount = new Set(cart.map(line => line.item.restaurant)).size;
@@ -126,7 +163,7 @@ export default function MenuModal(props: Props) {
               <h2>{restaurant.name}</h2>
               <p>{tableLabel} • Fresh Food Street Menu {restaurant.rating_count > 0 && <RatingBadge avg={restaurant.avg_rating} count={restaurant.rating_count} onClick={() => jumpTo("cat-reviews")} />}</p>
             </div>
-            <button className="btn-close-modal" onClick={props.onClose} title="Close menu">×</button>
+            <CloseButton onClick={props.onClose} label="Close menu" />
           </div>
         ) : (
           <div className="menu-modal-header-simple">
@@ -134,7 +171,7 @@ export default function MenuModal(props: Props) {
               <h2>{restaurant.name}</h2>
               <small style={{ color: "#777" }}>{tableLabel} {restaurant.rating_count > 0 && <RatingBadge avg={restaurant.avg_rating} count={restaurant.rating_count} onClick={() => jumpTo("cat-reviews")} />}</small>
             </div>
-            <button className="btn-close-modal" style={{ position: "static" }} onClick={props.onClose} title="Close menu">×</button>
+            <CloseButton onClick={props.onClose} label="Close menu" style={{ position: "static" }} />
           </div>
         )}
 
@@ -156,6 +193,7 @@ export default function MenuModal(props: Props) {
               <div className="category-chips">
                 {featured.length > 0 && <button type="button" onClick={() => jumpTo("cat-featured")}>⭐ Featured</button>}
                 {categories.map(([name], i) => <button type="button" key={name} onClick={() => jumpTo(`cat-${i}`)}>{name}</button>)}
+                {drinks.length > 0 && <button type="button" onClick={() => jumpTo("cat-drinks")}>🥤 Drinks</button>}
                 <button type="button" onClick={() => jumpTo("cat-reviews")}>★ Reviews</button>
               </div>
             )}
@@ -181,6 +219,12 @@ export default function MenuModal(props: Props) {
                   <div className="menu-modal-grid">{list.map(renderItem)}</div>
                 </section>
               ))}
+              {drinks.length > 0 && (
+                <section className="menu-section drinks-section" id="cat-drinks">
+                  <h3>🥤 Drinks &amp; extras <small>({drinks.length})</small></h3>
+                  <div className="drink-list">{drinks.map(renderDrink)}</div>
+                </section>
+              )}
             </>
           )}
           {!searching && (
@@ -233,6 +277,21 @@ export default function MenuModal(props: Props) {
                 );
               })}
             </div>
+
+            {offerDrinks && (
+              <div className="upsell" aria-label="Add a drink">
+                <span className="upsell-title">🥤 Add a drink?</span>
+                <div className="upsell-list">
+                  {orderableDrinks.map(drink => (
+                    <button type="button" key={drink.id} className="upsell-drink" onClick={e => addWithFlight(drink, e.currentTarget)}>
+                      <span className="drink-thumb">{drink.image ? <img src={mediaUrl(drink.image)} alt="" /> : "🥤"}</span>
+                      <span>{drink.name}<small>{pkr(drink.price)}</small></span>
+                      <b aria-hidden="true">+</b>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <textarea
               className="order-note-input"

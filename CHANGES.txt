@@ -45,6 +45,13 @@ How to run it: see README.md. After updating an existing copy, always run
 - Menus are grouped by category, with a search box and a Featured section.
 - The home page has a dish/restaurant search and a "Featured dishes" row.
 - Fixed: sponsored restaurants were listed twice on the home page.
+- Drinks are a separate type of item:
+  - customers see them in their own "Drinks & extras" section of the menu,
+    and an "Add a drink?" suggestion appears in the cart after adding food;
+  - restaurants manage them in a separate "Your drinks" panel with a quick
+    add form (name, size, price, picture).
+- Home page food shortcuts: Burgers, Shawarma, Fries, Pizza, Drinks.
+- Demo data now includes drinks and shawarma.
 
 
 4. Paying the bill
@@ -85,7 +92,10 @@ How to run it: see README.md. After updating an existing copy, always run
 7. Animations (anime.js v4)
 ---------------------------
 Customers:
-- Headline appears word by word; rows animate in as you scroll to them.
+- Headline appears word by word, and its last word cycles through foods
+  ("Your table. Your burger 🍔 ... drink 🥤"); tap it to see those dishes.
+  Food emojis drift gently behind it.
+- Rows animate in as you scroll to them.
 - Dish pictures fly into the cart; cart totals count up.
 - Menu search glides dishes into their new places.
 - A green tick draws itself when the bill is paid.
@@ -104,7 +114,7 @@ they are cleaned up together - see frontend/src/lib/motion.ts.
 
 8. Testing
 ----------
-- 51 automated backend tests: cd backend, then "python manage.py test core".
+- 54 automated backend tests: cd backend, then "python manage.py test core".
   They use a temporary database and never touch db.sqlite3.
 - Every part was also checked in a real browser (desktop and phone size),
   with and without "reduce motion".
@@ -117,3 +127,4 @@ Database changes (migrations)
 0006  open/closed, sold out, order and item notes
 0007  bill requested, paid, paid time
 0008  customer reviews and dish ratings
+0009  food / drink type for menu items

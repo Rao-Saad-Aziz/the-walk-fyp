@@ -36,8 +36,8 @@ export default function MenuItemRow({ item, onSave, onToggle, onUploadPic, onDel
       <form className="row wrap menu-edit" onSubmit={save} onKeyDown={e => { if (e.key === "Escape") setEditing(false); }}>
         <label>Name<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required autoFocus /></label>
         <label>Price (PKR)<input type="number" min="1" step="0.01" value={draft.price} onChange={e => setDraft({ ...draft, price: e.target.value })} required /></label>
-        <label>Category<input value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })} required /></label>
-        <label className="menu-edit-wide">Description<input value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="Optional" /></label>
+        {item.kind !== "drink" && <label>Category<input value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })} required /></label>}
+        <label className="menu-edit-wide">{item.kind === "drink" ? "Size / description" : "Description"}<input value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="Optional" /></label>
         <div className="menu-edit-actions">
           <button className="primary" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
           <button type="button" onClick={() => setEditing(false)} disabled={saving}>Cancel</button>
@@ -66,9 +66,11 @@ export default function MenuItemRow({ item, onSave, onToggle, onUploadPic, onDel
       <label className="inline-check" title="Customers still see it, but can't order it">
         <input type="checkbox" checked={item.sold_out} onChange={e => onToggle("sold_out", e.target.checked)} /> Sold out
       </label>
-      <label className="inline-check">
-        <input type="checkbox" checked={item.featured} onChange={e => onToggle("featured", e.target.checked)} /> Featured
-      </label>
+      {item.kind !== "drink" && (
+        <label className="inline-check">
+          <input type="checkbox" checked={item.featured} onChange={e => onToggle("featured", e.target.checked)} /> Featured
+        </label>
+      )}
       <button className="danger" onClick={onDelete}>Delete</button>
     </div>
   );

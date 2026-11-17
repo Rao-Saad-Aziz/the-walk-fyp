@@ -4,6 +4,7 @@ import type { Item, LiveStatus, Notify, Order, Restaurant, User } from "../lib/t
 import { checkImage, IMAGE_ACCEPT, pkr } from "../lib/utils";
 import { ImageUploadButton, Stat } from "../components/Common";
 import MenuItemRow from "../components/MenuItemRow";
+import DrinksPanel from "../components/DrinksPanel";
 import BillsPanel from "../components/BillsPanel";
 import OrdersPanel from "../components/OrdersPanel";
 import PasswordForm from "../components/PasswordForm";
@@ -124,6 +125,9 @@ export default function RestaurantView({ user, restaurant, items, orders, live, 
     run(() => call(`/menu-items/${item.id}/`, "DELETE"), "Menu item deleted.");
   }
 
+  // Food and drinks are managed in separate panels.
+  const foods = items.filter(i => i.kind !== "drink");
+  const drinks = items.filter(i => i.kind === "drink");
   const pending = orders.filter(o => o.status === "NEW" || o.status === "WAITER").length;
   const sales = orders.filter(o => o.status !== "CANCELLED").reduce((sum, o) => sum + Number(o.total), 0);
   const visibleItems = items.filter(i => i.available);
@@ -180,9 +184,9 @@ export default function RestaurantView({ user, restaurant, items, orders, live, 
       <section className="panel">
         <div className="section-head">
           <h2>Your menu</h2>
-          <span>{items.length} items</span>
+          <span>{foods.length} items</span>
         </div>
-        {items.map(item => (
+        {foods.map(item => (
           <MenuItemRow
             key={item.id}
             item={item}
@@ -193,6 +197,18 @@ export default function RestaurantView({ user, restaurant, items, orders, live, 
           />
         ))}
       </section>
+
+      <DrinksPanel
+        drinks={drinks}
+        create={form => run(() => call("/menu-items/", "POST", form), `${form.get("name")} added to your drinks.`)}
+        actions={{
+          onSave: (item, changes) => updateItem(item, changes, `${changes.name || item.name} updated.`),
+          onToggle: (item, field, value) => updateItem(item, { [field]: value }),
+          onUploadPic: uploadItemPic,
+          onDelete: deleteItem,
+        }}
+        onError={message => notify.fail(new Error(message))}
+      />
 
       <section className="panel">
         <h2>Add menu item</h2>

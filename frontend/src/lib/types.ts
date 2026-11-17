@@ -32,6 +32,7 @@ export type Item = {
   featured: boolean;
   available: boolean; // false = hidden from customers
   sold_out: boolean; // shown, but can't be ordered right now
+  kind: "food" | "drink"; // drinks get their own section ("Drinks & extras") and their own panel for restaurants
   avg_rating: number | null; // from dish stars in reviews
   rating_count: number;
 };

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, splitText, stagger } from "animejs";
 import { api } from "../lib/api";
-import { FINISHED, isUnpaid, POLL_MS, STORE } from "../lib/constants";
+import { FINISHED, FOOD_SHORTCUTS, isUnpaid, POLL_MS, STORE } from "../lib/constants";
+import { FoodFloaters, FoodWord } from "../components/FoodHeadline";
 import type { CartLine, Item, Notify, Order, Restaurant, Table } from "../lib/types";
 import { mediaUrl } from "../lib/api";
 import { pkr, readStored, removeStored, writeStored } from "../lib/utils";
-import { bump, revealOnScroll, useAnimeScope } from "../lib/motion";
+import { bump, revealOnScroll, staggerIn, useAnimeScope } from "../lib/motion";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { RatingBadge } from "../components/Stars";
 import { useOrderTracking } from "../hooks/useOrderTracking";
@@ -37,6 +38,7 @@ export default function CustomerView({ active, restaurants, items, tables, refre
   const [chosen, setChosen] = useState<Restaurant | null>(null);
   const [menuQuery, setMenuQuery] = useState(""); // search to pre-fill when a menu opens
   const [search, setSearch] = useState(""); // home-page search across all restaurants
+  const [food, setFood] = useState<string | null>(null); // a food shortcut chip (burgers, drinks …)
   const [cart, setCart] = useState<CartLine[]>([]);
   const [orderNote, setOrderNote] = useState(""); // one note sent with every order in this checkout
   const [placing, setPlacing] = useState(false);
@@ -183,6 +185,19 @@ export default function CustomerView({ active, restaurants, items, tables, refre
   const searching = search.trim() !== "";
   const matchedRestaurants = searching ? restaurants.filter(r => r.name.toLowerCase().includes(search.trim().toLowerCase())) : [];
   const matchedDishes = searching ? listedItems.filter(i => matchesQuery(i, search)) : [];
+  const foodShortcut = FOOD_SHORTCUTS.find(f => f.key === food);
+  const foodDishes = foodShortcut ? listedItems.filter(foodShortcut.matches) : [];
+
+  /** Show one kind of food (from a chip or the headline); scrolls the results into view. */
+  function pickFood(key: string | null) {
+    setFood(key);
+    setSearch("");
+    if (key) requestAnimationFrame(() => {
+      const results = mainRef.current?.querySelector(".food-chips");
+      results?.scrollIntoView({ behavior: "smooth", block: "start" });
+      staggerIn(mainRef.current?.querySelectorAll(".search-results .dish-card") ?? [], { step: 40, distance: 12 });
+    });
+  }
 
   /** A small dish card; tapping it opens that restaurant's menu at the dish. */
   const dishCard = (item: Item) => {
@@ -207,7 +222,9 @@ export default function CustomerView({ active, restaurants, items, tables, refre
 
       <div className="hero">
         <p className="eyebrow">THE WALK · FOOD STREET</p>
-        <h1 ref={headlineRef}>Your table. Your choice.</h1>
+        <FoodFloaters running={active} />
+        {/* Only the fixed part is split into words for the entrance; the food word animates itself. */}
+        <h1><span ref={headlineRef}>Your table. Your</span> <FoodWord running={active} onPick={pickFood} /></h1>
         <p>Explore food from the food street without leaving your seat.</p>
         <div className="table-active-indicator">
           {tableId ? (
@@ -248,10 +265,27 @@ export default function CustomerView({ active, restaurants, items, tables, refre
         value={search}
         placeholder="🔍 Search dishes or restaurants — e.g. burger, biryani, chai"
         aria-label="Search dishes or restaurants"
-        onChange={e => setSearch(e.target.value)}
+        onChange={e => { setSearch(e.target.value); setFood(null); }}
       />
 
-      {searching ? (
+      <div className="food-chips" role="group" aria-label="Quick food filters">
+        {FOOD_SHORTCUTS.filter(f => listedItems.some(f.matches)).map(f => (
+          <button key={f.key} type="button" className={food === f.key ? "active" : ""} aria-pressed={food === f.key}
+            onClick={e => { pickFood(food === f.key ? null : f.key); bump(e.currentTarget, 1.12); }}>
+            <span aria-hidden="true">{f.emoji}</span> {f.label}
+          </button>
+        ))}
+      </div>
+
+      {foodShortcut ? (
+        <section className="search-results">
+          <div className="section-head">
+            <h2>{foodShortcut.emoji} {foodShortcut.label} ({foodDishes.length})</h2>
+            <button type="button" className="link-btn" onClick={() => pickFood(null)}>Show everything</button>
+          </div>
+          <div className="dish-grid">{foodDishes.map(dishCard)}</div>
+        </section>
+      ) : searching ? (
         <section className="search-results">
           {matchedRestaurants.length > 0 && (
             <>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Table } from "../lib/types";
 import { bump } from "../lib/motion";
+import { CloseButton } from "./Common";
 
 /** Pop-up where the customer picks which table they are sitting at. */
 export default function TableModal({ tables, currentTableId, onConfirm, onClose }: {
@@ -15,7 +16,7 @@ export default function TableModal({ tables, currentTableId, onConfirm, onClose 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="table-modal" onClick={e => e.stopPropagation()} role="dialog" aria-label="Select table">
-        <button type="button" className="btn-close-modal" style={{ position: "absolute", top: 14, right: 14 }} onClick={onClose} title="Close">×</button>
+        <CloseButton onClick={onClose} label="Close" style={{ position: "absolute", top: 14, right: 14 }} />
         <span className="table-modal-badge">THE WALK</span>
         <h2>Select Table</h2>
         <p>Select your table number to browse menus and order directly to your seat.</p>

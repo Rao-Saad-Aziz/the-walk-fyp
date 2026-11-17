@@ -52,3 +52,17 @@ export function ImageUploadButton({ label, onFile, className = "upload-btn-compa
     </label>
   );
 }
+
+/**
+ * Round "×" close button for pop-ups. The X is drawn as an SVG (not the "×" character) so it sits
+ * exactly in the centre of the circle in every font and on every phone.
+ */
+export function CloseButton({ onClick, label = "Close", style }: { onClick: () => void; label?: string; style?: React.CSSProperties }) {
+  return (
+    <button type="button" className="btn-close-modal" onClick={onClick} title={label} aria-label={label} style={style}>
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      </svg>
+    </button>
+  );
+}
