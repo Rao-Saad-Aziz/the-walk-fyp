@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+backend/venv/
+venv/
+
+# Local database and its backups (run "python manage.py migrate" + "seed_demo" to create one)
+backend/db.sqlite3
+backend/db.sqlite3.bak-*
+*.sqlite3
+
+# Uploaded images (banners, dish and review photos)
+backend/media/
+
+# Secrets / local settings (copy the .env.example files instead)
+.env
+*.env
+!*.env.example
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

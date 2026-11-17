@@ -1,0 +1,119 @@
+THE WALK - Summary of changes (November 2026)
+=============================================
+
+How to run it: see README.md. After updating an existing copy, always run
+"python manage.py migrate" (back up backend/db.sqlite3 first).
+
+
+1. Fixes and order flow
+-----------------------
+- Bug-fix round across the backend and frontend.
+- Restaurant and admin order lists update live every 10 seconds, with a sound
+  and a counter in the browser tab for new orders.
+- Order status workflow enforced by the server:
+  New -> (Waiter sent) -> Confirmed -> Preparing -> Ready -> Served.
+  Orders can only be cancelled before cooking starts.
+- Customers track their own orders through a private tracking code
+  (nobody else can see them).
+
+
+2. Code structure and security
+------------------------------
+- The frontend was split from one large App.tsx into views/, components/,
+  hooks/ and lib/ folders.
+- Settings come from .env files (examples included); nothing needs
+  configuring for local use. "npm run dev:lan" opens the app on phones.
+- Each restaurant now logs in with a proper Django user account
+  (passwords are hashed by Django, never stored in plain text).
+- Django's password rules are switched on.
+- Rate limits on login, ordering and tracking to stop guessing and spam.
+- Image uploads limited to JPEG / PNG / WebP / GIF, 5 MB maximum.
+- Clickjacking protection added.
+
+
+3. Menus and ordering
+---------------------
+- Restaurants can edit menu items (name, price, category, description).
+  Past orders keep the price they were placed at.
+- "Open / Closed" switch per restaurant: closed restaurants stay visible
+  but can't receive orders.
+- Items can be marked "Sold out" (shown, can't be ordered); a one-tap
+  "Quick stock" strip sits next to the orders.
+- Customers can add a note to each item ("no onions") and to the whole
+  order ("nut allergy").
+- Customer menus refresh every 30 seconds.
+- Menus are grouped by category, with a search box and a Featured section.
+- The home page has a dish/restaurant search and a "Featured dishes" row.
+- Fixed: sponsored restaurants were listed twice on the home page.
+
+
+4. Paying the bill
+------------------
+- Customers see one running bill across every restaurant they ordered
+  from, and can tap "Request the bill".
+- Staff get a sound and a "Bills requested" panel grouped by table.
+  The admin settles a whole table's bill; a restaurant settles its own share.
+- Paid orders can't be cancelled; cancelled orders can't be marked paid.
+
+
+5. Customer reviews
+-------------------
+- After an order is served, its tracking card asks "How was your meal?".
+  Customers give 1-5 stars, and can add a comment, their name, a photo and
+  stars for each dish. No login needed: the order's private tracking code
+  proves they ordered it. One review per order ("Verified order" badge).
+- Ratings appear on restaurant cards (e.g. 4.8 (23)), in the menu header
+  and on each dish.
+- Each menu has a Reviews section: average, a bar per star level (tap one
+  to show only those), sorting (newest / highest / lowest / with photos)
+  and "Load more".
+- Restaurants see their reviews and can reply publicly.
+- The admin sees all reviews and can hide abusive ones; hidden reviews no
+  longer count in any rating.
+
+
+6. Sales reports (admin)
+------------------------
+- Last 7 / 30 / 90 days or all time.
+- Totals: revenue, orders, average order, collected, still to collect,
+  cancelled orders.
+- Charts: revenue by day, busy hours, revenue by restaurant, best sellers.
+  Hover a bar for its exact value, or press "Show table".
+- Calculated in the database (backend/core/reports.py), in Pakistan time.
+
+
+7. Animations (anime.js v4)
+---------------------------
+Customers:
+- Headline appears word by word; rows animate in as you scroll to them.
+- Dish pictures fly into the cart; cart totals count up.
+- Menu search glides dishes into their new places.
+- A green tick draws itself when the bill is paid.
+- Animated order-tracking progress bar.
+Staff:
+- New orders and bill requests drop in with a glow.
+- "Mark paid" shows a PAID stamp, then the bill card folds away.
+- Report bars grow and totals count up.
+- Quick-stock chips flip; the login form shakes on a wrong password.
+- Messages slide in; success messages hide themselves after 6 seconds.
+- Review stars pop when tapped; review rating bars grow; reviews fade in.
+All animations switch off when the device's "reduce motion" setting is on.
+Each component keeps its animations in one anime.js scope (createScope) so
+they are cleaned up together - see frontend/src/lib/motion.ts.
+
+
+8. Testing
+----------
+- 51 automated backend tests: cd backend, then "python manage.py test core".
+  They use a temporary database and never touch db.sqlite3.
+- Every part was also checked in a real browser (desktop and phone size),
+  with and without "reduce motion".
+- A fresh install (migrate + seed_demo + demo logins) was verified.
+
+
+Database changes (migrations)
+-----------------------------
+0005  restaurant user accounts (cannot be undone - back up first)
+0006  open/closed, sold out, order and item notes
+0007  bill requested, paid, paid time
+0008  customer reviews and dish ratings
