@@ -23,8 +23,10 @@ Then:
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo
+python manage.py seed_test_data   # optional: more restaurants, a month of orders, reviews
 python manage.py runserver
 ```
+`seed_test_data` is safe to run again (nothing is duplicated); `seed_test_data --clear` removes its orders and reviews.
 Backend API: http://127.0.0.1:8000/api/
 
 > **Updating an existing copy?** Always run `python manage.py migrate` after pulling new code.
@@ -83,7 +85,8 @@ notes, requesting and paying the bill, the admin sales report, customer reviews 
 - Customer menus refresh every 30 s, so sold-out items and closed restaurants show up without reloading
 - Menus grouped by category with a search box and a ⭐ Featured section; the home page has a dish/restaurant search and a "Featured dishes" strip
 - **Drinks** are their own type of item: a separate "Drinks & extras" section in each menu, an "Add a drink?" suggestion in the cart once food is added, and a separate "Your drinks" panel (with a quick add form) for restaurants
-- Home page: animated headline ("Your table. Your burger 🍔 / shawarma 🌯 / fries 🍟 / pizza 🍕 / drink 🥤" — tap the word to see those dishes), drifting food emojis, and food shortcut chips (Burgers, Shawarma, Fries, Pizza, Drinks)
+- Home page: animated headline ("Your table. Your burgers 🍔 / biryani 🍛 / drinks 🥤 …" — tap the word to see those dishes), drifting food emojis, and quick-filter food chips under the search bar
+- **Quick filters (admin):** the admin adds, edits, reorders and removes those chips (name, emoji, matching words, or "all drinks"). A dish shows under a chip when its name or category contains one of the words; chips with no dishes stay hidden. Restaurants get the chip names as category suggestions and see which chip a new dish will appear under
 - Sponsored restaurants get their own row and are no longer repeated in the main list
 - **Request the bill:** the customer sees one running bill across all restaurants they ordered from and can ask for it; staff get a chime and a "Bills requested" panel grouped by table, then mark it paid (admin settles the whole table, a restaurant its own share). Paid orders can't be cancelled
 - **Customer reviews:** once an order is served, the customer can rate it (1–5 stars, optional comment, name, photo and stars per dish). Only the person holding the order's tracking code can review it, once, so every review is a "Verified order". Ratings show on restaurant cards, menus and dishes; each menu has a Reviews section with a star breakdown (tap a bar to filter), sorting and "Load more". Restaurants reply publicly; the admin can hide abusive reviews (they stop counting)

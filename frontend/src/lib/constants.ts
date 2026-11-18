@@ -49,16 +49,12 @@ export const STORE = {
 } as const;
 
 /**
- * Food shortcuts used by the home-page chips and the animated headline.
- * `matches` decides which dishes belong to each one (drinks use the item's type, not its name).
+ * Does a dish belong under a quick-filter chip? (The chips themselves come from the API and
+ * are edited by the admin.) Drinks chips match by the item's type; others by keyword in the
+ * dish's name or category, so "Zinger Burger" or anything in the "Burgers" category → 🍔 Burgers.
  */
-export type FoodShortcut = { key: string; label: string; word: string; emoji: string; matches: (item: { name: string; category: string; kind: string }) => boolean };
-const named = (...words: string[]) => (item: { name: string; category: string }) =>
-  words.some(w => `${item.name} ${item.category}`.toLowerCase().includes(w));
-export const FOOD_SHORTCUTS: FoodShortcut[] = [
-  { key: "burger", label: "Burgers", word: "burger", emoji: "🍔", matches: named("burger") },
-  { key: "shawarma", label: "Shawarma", word: "shawarma", emoji: "🌯", matches: named("shawarma", "wrap") },
-  { key: "fries", label: "Fries", word: "fries", emoji: "🍟", matches: named("fries", "chips") },
-  { key: "pizza", label: "Pizza", word: "pizza", emoji: "🍕", matches: named("pizza") },
-  { key: "drink", label: "Drinks", word: "drink", emoji: "🥤", matches: item => item.kind === "drink" },
-];
+export function chipMatches(chip: { keywords: string; drinks: boolean }, item: { name: string; category: string; kind: string }) {
+  if (chip.drinks) return item.kind === "drink";
+  const text = `${item.name} ${item.category}`.toLowerCase();
+  return chip.keywords.split(",").map(w => w.trim()).some(w => w && text.includes(w));
+}

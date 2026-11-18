@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, errMsg } from "./lib/api";
 import { CATALOG_REFRESH_MS, STORE } from "./lib/constants";
-import type { Item, Notify, Restaurant, Table, User } from "./lib/types";
+import type { Item, Notify, QuickFilter, Restaurant, Table, User } from "./lib/types";
 import { readStored, removeStored, writeStored } from "./lib/utils";
 import { useLiveOrders } from "./hooks/useLiveOrders";
 import Header, { type View } from "./components/Header";
@@ -25,6 +25,7 @@ export default function App() {
   const [publicRestaurants, setPublicRestaurants] = useState<Restaurant[]>([]);
   const [publicItems, setPublicItems] = useState<Item[]>([]);
   const [publicTables, setPublicTables] = useState<Table[]>([]);
+  const [quickFilters, setQuickFilters] = useState<QuickFilter[]>([]); // food chips under the search bar (admin edits them)
   // Panel data for the signed-in admin/restaurant (may include hidden or inactive things).
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -61,10 +62,11 @@ export default function App() {
   /** Load what customers see. `quiet` skips the error banner (used by the background refresh). */
   async function loadPublic(quiet = false) {
     try {
-      const [r, i, t] = await Promise.all([api("/restaurants/"), api("/menu-items/"), api("/tables/")]);
+      const [r, i, t, q] = await Promise.all([api("/restaurants/"), api("/menu-items/"), api("/tables/"), api("/quick-filters/")]);
       setPublicRestaurants(r);
       setPublicItems(i);
       setPublicTables(t);
+      setQuickFilters(q);
     } catch {
       if (!quiet) setError("Could not connect to Django. Start the backend first.");
     }
@@ -147,12 +149,12 @@ export default function App() {
       {notice && <Alert key={notice} message={notice} autoHideMs={6000} onClose={() => setNotice("")} />}
 
       {/* Kept mounted (just hidden) so the cart and table survive a trip to the staff panel. */}
-      <CustomerView active={view === "customer"} restaurants={publicRestaurants} items={publicItems} tables={publicTables} refreshCatalog={() => loadPublic(true)} notify={notify} />
+      <CustomerView active={view === "customer"} restaurants={publicRestaurants} items={publicItems} tables={publicTables} quickFilters={quickFilters} refreshCatalog={() => loadPublic(true)} notify={notify} />
 
       {view === "login" && !user && <LoginView onLoggedIn={handleLoggedIn} notify={notify} />}
 
       {view === "admin" && panelProps && user?.role === "admin" && (
-        <AdminView {...panelProps} restaurants={restaurants} tables={tables} />
+        <AdminView {...panelProps} restaurants={restaurants} tables={tables} quickFilters={quickFilters} publicItems={publicItems} />
       )}
 
       {view === "restaurant" && panelProps && user?.role === "restaurant" && (
@@ -160,6 +162,7 @@ export default function App() {
           {...panelProps}
           restaurant={restaurants.find(r => r.id === user.restaurant_id)}
           items={items.filter(i => i.restaurant === user.restaurant_id)}
+          quickFilters={quickFilters}
         />
       )}
     </div>

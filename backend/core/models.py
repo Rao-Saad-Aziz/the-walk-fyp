@@ -129,3 +129,23 @@ class DishRating(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["review", "menu_item"], name="one_rating_per_dish_per_review")]
+
+
+class QuickFilter(models.Model):
+    """
+    One quick-filter chip under the customer search bar (e.g. "🍔 Burgers"), managed by the admin.
+    A dish belongs to a chip when its name or category contains one of the chip's keywords;
+    the Drinks chip instead matches every item marked as a drink. A chip with no matching dish
+    isn't shown to customers.
+    """
+    label = models.CharField(max_length=30, unique=True)  # "Burgers"
+    emoji = models.CharField(max_length=8, blank=True)  # "🍔"
+    keywords = models.CharField(max_length=200, blank=True)  # "burger, zinger" — comma separated, lower case
+    drinks = models.BooleanField(default=False)  # True = match every drink instead of keywords
+    position = models.PositiveIntegerField(default=0)  # chips are shown left to right by position
+
+    class Meta:
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return self.label

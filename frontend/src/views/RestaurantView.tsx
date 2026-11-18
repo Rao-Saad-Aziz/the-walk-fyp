@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, mediaUrl } from "../lib/api";
-import type { Item, LiveStatus, Notify, Order, Restaurant, User } from "../lib/types";
+import type { Item, LiveStatus, Notify, Order, QuickFilter, Restaurant, User } from "../lib/types";
 import { checkImage, IMAGE_ACCEPT, pkr } from "../lib/utils";
 import { ImageUploadButton, Stat } from "../components/Common";
 import MenuItemRow from "../components/MenuItemRow";
@@ -10,11 +10,13 @@ import OrdersPanel from "../components/OrdersPanel";
 import PasswordForm from "../components/PasswordForm";
 import ReviewsPanel from "../components/ReviewsPanel";
 import { flip } from "../lib/motion";
+import { chipMatches } from "../lib/constants";
 
 type Props = {
   user: User;
   restaurant?: Restaurant;
   items: Item[];
+  quickFilters: QuickFilter[]; // the admin's food chips; offered as category suggestions
   orders: Order[];
   live: LiveStatus;
   changeStatus: (order: Order, status: string) => void;
@@ -25,7 +27,7 @@ type Props = {
 };
 
 /** A restaurant's own workspace: open/closed, banner, menu, orders. It only ever sees its own data. */
-export default function RestaurantView({ user, restaurant, items, orders, live, changeStatus, markPaid, reload, onTokenChange, notify }: Props) {
+export default function RestaurantView({ user, restaurant, items, quickFilters, orders, live, changeStatus, markPaid, reload, onTokenChange, notify }: Props) {
   const [itemName, setItemName] = useState("");
   const [itemPrice, setItemPrice] = useState("");
   const [itemCategory, setItemCategory] = useState("Main");
@@ -132,6 +134,12 @@ export default function RestaurantView({ user, restaurant, items, orders, live, 
   const sales = orders.filter(o => o.status !== "CANCELLED").reduce((sum, o) => sum + Number(o.total), 0);
   const visibleItems = items.filter(i => i.available);
   const soldOutCount = visibleItems.filter(i => i.sold_out).length;
+  // Category suggestions: the admin's chip names first, then categories this restaurant already uses.
+  const categorySuggestions = [...new Set([...quickFilters.filter(c => !c.drinks).map(c => c.label), ...foods.map(i => i.category)])];
+  // Which customer chips the dish being typed will show under, e.g. "🍛 Biryani".
+  const newItemChips = itemName || itemCategory
+    ? quickFilters.filter(c => chipMatches(c, { name: itemName, category: itemCategory, kind: "food" }))
+    : [];
 
   return (
     <main>
@@ -215,7 +223,7 @@ export default function RestaurantView({ user, restaurant, items, orders, live, 
         <form className="form-grid" onSubmit={addItem}>
           <label>Item name<input value={itemName} onChange={e => setItemName(e.target.value)} required placeholder="Special Burger" /></label>
           <label>Price (PKR)<input type="number" min="1" step="0.01" value={itemPrice} onChange={e => setItemPrice(e.target.value)} required placeholder="750" /></label>
-          <label>Category<input value={itemCategory} onChange={e => setItemCategory(e.target.value)} required placeholder="Burgers" /></label>
+          <label>Category<input list="category-suggestions" value={itemCategory} onChange={e => setItemCategory(e.target.value)} required placeholder="Burgers" /></label>
           <label>Description<input value={itemDesc} onChange={e => setItemDesc(e.target.value)} placeholder="Juicy patty with cheese" /></label>
           <label>
             Item picture
@@ -232,6 +240,15 @@ export default function RestaurantView({ user, restaurant, items, orders, live, 
           </label>
           <button className="primary">Add menu item</button>
         </form>
+        <p className="sub">
+          {newItemChips.length
+            ? <>Customers will also find it under the {newItemChips.map(c => `${c.emoji} ${c.label}`.trim()).join(", ")} quick filter.</>
+            : <>Tip: pick a category from the suggestions (e.g. {quickFilters.filter(c => !c.drinks).slice(0, 3).map(c => c.label).join(", ") || "Burgers"}) so the dish also shows under that quick filter on the customer page.</>}
+        </p>
+        {/* Shared by this form and the "Edit" form on each menu row. */}
+        <datalist id="category-suggestions">
+          {categorySuggestions.map(c => <option key={c} value={c} />)}
+        </datalist>
       </section>
 
       <section className="panel">

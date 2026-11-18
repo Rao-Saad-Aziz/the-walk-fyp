@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, splitText, stagger } from "animejs";
 import { api } from "../lib/api";
-import { FINISHED, FOOD_SHORTCUTS, isUnpaid, POLL_MS, STORE } from "../lib/constants";
+import { chipMatches, FINISHED, isUnpaid, POLL_MS, STORE } from "../lib/constants";
 import { FoodFloaters, FoodWord } from "../components/FoodHeadline";
-import type { CartLine, Item, Notify, Order, Restaurant, Table } from "../lib/types";
+import type { CartLine, Item, Notify, Order, QuickFilter, Restaurant, Table } from "../lib/types";
 import { mediaUrl } from "../lib/api";
 import { pkr, readStored, removeStored, writeStored } from "../lib/utils";
 import { bump, revealOnScroll, staggerIn, useAnimeScope } from "../lib/motion";
@@ -21,6 +21,7 @@ type Props = {
   restaurants: Restaurant[];
   items: Item[];
   tables: Table[];
+  quickFilters: QuickFilter[]; // the food chips under the search bar, in order (edited by the admin)
   refreshCatalog: () => void; // reload menus (e.g. after an order fails because something sold out)
   notify: Notify;
 };
@@ -32,13 +33,13 @@ function savedTableId(): string {
 }
 
 /** The customer side: pick a table, browse restaurants, build a cart, order and track. */
-export default function CustomerView({ active, restaurants, items, tables, refreshCatalog, notify }: Props) {
+export default function CustomerView({ active, restaurants, items, tables, quickFilters, refreshCatalog, notify }: Props) {
   const [tableId, setTableId] = useState<string>(savedTableId);
   const [showTableModal, setShowTableModal] = useState(() => !savedTableId());
   const [chosen, setChosen] = useState<Restaurant | null>(null);
   const [menuQuery, setMenuQuery] = useState(""); // search to pre-fill when a menu opens
   const [search, setSearch] = useState(""); // home-page search across all restaurants
-  const [food, setFood] = useState<string | null>(null); // a food shortcut chip (burgers, drinks …)
+  const [food, setFood] = useState<number | null>(null); // id of the picked food chip (burgers, drinks …)
   const [cart, setCart] = useState<CartLine[]>([]);
   const [orderNote, setOrderNote] = useState(""); // one note sent with every order in this checkout
   const [placing, setPlacing] = useState(false);
@@ -185,11 +186,13 @@ export default function CustomerView({ active, restaurants, items, tables, refre
   const searching = search.trim() !== "";
   const matchedRestaurants = searching ? restaurants.filter(r => r.name.toLowerCase().includes(search.trim().toLowerCase())) : [];
   const matchedDishes = searching ? listedItems.filter(i => matchesQuery(i, search)) : [];
-  const foodShortcut = FOOD_SHORTCUTS.find(f => f.key === food);
-  const foodDishes = foodShortcut ? listedItems.filter(foodShortcut.matches) : [];
+  // Only chips that have at least one dish to show right now.
+  const chips = quickFilters.filter(chip => listedItems.some(item => chipMatches(chip, item)));
+  const foodShortcut = chips.find(chip => chip.id === food);
+  const foodDishes = foodShortcut ? listedItems.filter(item => chipMatches(foodShortcut, item)) : [];
 
   /** Show one kind of food (from a chip or the headline); scrolls the results into view. */
-  function pickFood(key: string | null) {
+  function pickFood(key: number | null) {
     setFood(key);
     setSearch("");
     if (key) requestAnimationFrame(() => {
@@ -224,7 +227,7 @@ export default function CustomerView({ active, restaurants, items, tables, refre
         <p className="eyebrow">THE WALK · FOOD STREET</p>
         <FoodFloaters running={active} />
         {/* Only the fixed part is split into words for the entrance; the food word animates itself. */}
-        <h1><span ref={headlineRef}>Your table. Your</span> <FoodWord running={active} onPick={pickFood} /></h1>
+        <h1><span ref={headlineRef}>Your table. Your</span> <FoodWord running={active} chips={chips} onPick={pickFood} /></h1>
         <p>Explore food from the food street without leaving your seat.</p>
         <div className="table-active-indicator">
           {tableId ? (
@@ -269,10 +272,10 @@ export default function CustomerView({ active, restaurants, items, tables, refre
       />
 
       <div className="food-chips" role="group" aria-label="Quick food filters">
-        {FOOD_SHORTCUTS.filter(f => listedItems.some(f.matches)).map(f => (
-          <button key={f.key} type="button" className={food === f.key ? "active" : ""} aria-pressed={food === f.key}
-            onClick={e => { pickFood(food === f.key ? null : f.key); bump(e.currentTarget, 1.12); }}>
-            <span aria-hidden="true">{f.emoji}</span> {f.label}
+        {chips.map(f => (
+          <button key={f.id} type="button" className={food === f.id ? "active" : ""} aria-pressed={food === f.id}
+            onClick={e => { pickFood(food === f.id ? null : f.id); bump(e.currentTarget, 1.12); }}>
+            {f.emoji && <span aria-hidden="true">{f.emoji}</span>} {f.label}
           </button>
         ))}
       </div>

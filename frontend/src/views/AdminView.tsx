@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, mediaUrl } from "../lib/api";
-import type { LiveStatus, Notify, Order, Restaurant, Table, User } from "../lib/types";
+import type { Item, LiveStatus, Notify, Order, QuickFilter, Restaurant, Table, User } from "../lib/types";
 import { checkImage, pkr } from "../lib/utils";
 import { ImageUploadButton, Stat } from "../components/Common";
 import BillsPanel from "../components/BillsPanel";
@@ -8,11 +8,14 @@ import OrdersPanel from "../components/OrdersPanel";
 import PasswordForm from "../components/PasswordForm";
 import ReviewsPanel from "../components/ReviewsPanel";
 import ReportsPanel from "../components/ReportsPanel";
+import QuickFiltersPanel from "../components/QuickFiltersPanel";
 
 type Props = {
   user: User;
   restaurants: Restaurant[];
   tables: Table[];
+  quickFilters: QuickFilter[]; // food chips under the customer search bar
+  publicItems: Item[]; // what customers can see, to count dishes per chip
   orders: Order[];
   live: LiveStatus;
   changeStatus: (order: Order, status: string) => void;
@@ -23,7 +26,7 @@ type Props = {
 };
 
 /** Admin control centre: restaurant accounts, placements, tables, all orders. */
-export default function AdminView({ user, restaurants, tables, orders, live, changeStatus, markPaid, reload, onTokenChange, notify }: Props) {
+export default function AdminView({ user, restaurants, tables, quickFilters, publicItems, orders, live, changeStatus, markPaid, reload, onTokenChange, notify }: Props) {
   const [newName, setNewName] = useState("");
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -78,7 +81,7 @@ export default function AdminView({ user, restaurants, tables, orders, live, cha
       <div className="title">
         <p className="eyebrow">ADMINISTRATOR</p>
         <h1>Control center</h1>
-        <p>Manage restaurant accounts, banners, sponsored placements, tables, orders and reporting.</p>
+        <p>Manage restaurant accounts, banners, sponsored placements, quick filters, tables, orders and reporting.</p>
       </div>
       <div className="stats">
         <Stat title="Restaurants" value={String(restaurants.length)} />
@@ -135,6 +138,8 @@ export default function AdminView({ user, restaurants, tables, orders, live, cha
           </div>
         ))}
       </section>
+
+      <QuickFiltersPanel chips={quickFilters} items={publicItems} call={call} run={run} />
 
       <section className="panel">
         <h2>Tables</h2>

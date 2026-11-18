@@ -1,7 +1,7 @@
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import MenuItem, Order, OrderItem, Restaurant, Review, Table
+from .models import MenuItem, Order, OrderItem, QuickFilter, Restaurant, Review, Table
 
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}
 
@@ -74,6 +74,33 @@ class TableSerializer(serializers.ModelSerializer):
     class Meta:
         model = Table
         fields = "__all__"
+
+
+class QuickFilterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = QuickFilter
+        fields = ["id", "label", "emoji", "keywords", "drinks", "position"]
+
+    def validate_label(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Give the chip a name.")
+        clash = QuickFilter.objects.filter(label__iexact=value).exclude(pk=getattr(self.instance, "pk", None))
+        if clash.exists():
+            raise serializers.ValidationError(f"There is already a “{value}” chip.")
+        return value
+
+    def validate_keywords(self, value):
+        # "Burger,  ZINGER ,," -> "burger, zinger"
+        words = [w.strip().lower() for w in value.split(",")]
+        return ", ".join(dict.fromkeys(w for w in words if w))
+
+    def validate(self, data):
+        drinks = data.get("drinks", getattr(self.instance, "drinks", False))
+        keywords = data.get("keywords", getattr(self.instance, "keywords", ""))
+        if not drinks and not keywords:
+            raise serializers.ValidationError({"keywords": "Add at least one word to match dishes, e.g. burger."})
+        return data
 
 
 class MenuItemSerializer(serializers.ModelSerializer):

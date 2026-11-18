@@ -357,3 +357,10 @@ details summary.order-group{cursor:pointer}
 /* Round close button: no inherited button padding, icon centred, never squashed. */
 .btn-close-modal{padding:0;flex:0 0 36px;min-width:36px;display:flex;align-items:center;justify-content:center}
 .btn-close-modal svg{display:block}
+
+/* Admin "Quick filters" list (the food chips under the customer search bar) */
+.row-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.row-actions button{font-size:12px}
+.chip-emoji{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#f4f4f1;font-size:24px;flex:none}
+.chip-edit{padding:13px 0;border-bottom:1px solid #eee}
+.form-grid .chip-emoji-field input{text-align:center;font-size:18px}

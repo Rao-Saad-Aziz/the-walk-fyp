@@ -15,8 +15,9 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .models import MenuItem, Order, OrderItem, Restaurant, Table
-from .serializers import MenuItemSerializer, OrderSerializer, RestaurantSerializer, TableSerializer
+from .models import MenuItem, Order, OrderItem, QuickFilter, Restaurant, Table
+from .serializers import (MenuItemSerializer, OrderSerializer, QuickFilterSerializer, RestaurantSerializer,
+                          TableSerializer)
 from .reviews import with_item_ratings, with_restaurant_ratings
 from .throttles import LoginThrottle, OrderCreateThrottle, OrderTrackThrottle
 
@@ -203,6 +204,30 @@ class TableViewSet(viewsets.ModelViewSet):
             instance.delete()
         except ProtectedError:
             raise ValidationError({"error": "This table has past orders, so it can't be deleted. Untick 'Active' instead."})
+
+
+# --- Quick filters (the food chips under the customer search bar) --------------------
+
+class QuickFilterViewSet(viewsets.ModelViewSet):
+    """Anyone can read the chips; only the admin can add, edit, reorder or delete them."""
+    serializer_class = QuickFilterSerializer
+    queryset = QuickFilter.objects.all()
+
+    def get_permissions(self):
+        return [AllowAny()] if self.action in ["list", "retrieve"] else [IsAuthenticated()]
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if self.action not in ["list", "retrieve"] and not is_admin(request.user):
+            raise PermissionDenied("Only the admin can change the quick filters.")
+
+    def perform_create(self, serializer):
+        # New chips go at the end unless a position was given.
+        if "position" not in serializer.validated_data:
+            last = QuickFilter.objects.order_by("-position").first()
+            serializer.save(position=(last.position + 1) if last else 0)
+        else:
+            serializer.save()
 
 
 # --- Menu items ------------------------------------------------------------------------

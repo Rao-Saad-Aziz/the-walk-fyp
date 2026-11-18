@@ -39,6 +39,16 @@ export type Item = {
 
 export type Table = { id: number; number: number; active: boolean };
 
+/** A quick-filter chip under the customer search bar ("🍔 Burgers"), managed by the admin. */
+export type QuickFilter = {
+  id: number;
+  label: string;
+  emoji: string;
+  keywords: string; // "burger, zinger": a dish matches if its name or category contains one of these
+  drinks: boolean; // true = matches every drink instead of keywords
+  position: number;
+};
+
 export type OrderLine = {
   id: number;
   menu_item: number;

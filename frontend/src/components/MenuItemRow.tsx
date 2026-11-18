@@ -36,7 +36,7 @@ export default function MenuItemRow({ item, onSave, onToggle, onUploadPic, onDel
       <form className="row wrap menu-edit" onSubmit={save} onKeyDown={e => { if (e.key === "Escape") setEditing(false); }}>
         <label>Name<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required autoFocus /></label>
         <label>Price (PKR)<input type="number" min="1" step="0.01" value={draft.price} onChange={e => setDraft({ ...draft, price: e.target.value })} required /></label>
-        {item.kind !== "drink" && <label>Category<input value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })} required /></label>}
+        {item.kind !== "drink" && <label>Category<input list="category-suggestions" value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })} required /></label>}
         <label className="menu-edit-wide">{item.kind === "drink" ? "Size / description" : "Description"}<input value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="Optional" /></label>
         <div className="menu-edit-actions">
           <button className="primary" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>

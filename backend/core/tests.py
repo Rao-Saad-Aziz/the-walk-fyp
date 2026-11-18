@@ -13,7 +13,7 @@ from django.test import override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
 
-from .models import MenuItem, Order, Restaurant, Table
+from .models import MenuItem, Order, QuickFilter, Restaurant, Table
 
 User = get_user_model()
 TEMP_MEDIA = tempfile.mkdtemp(prefix="thewalk-test-media-")
@@ -557,3 +557,44 @@ class DrinkTests(BaseTest):
         call_command("seed_demo", stdout=io.StringIO())  # safe to run twice
         self.assertEqual(MenuItem.objects.filter(kind="drink", restaurant__name="Holihens").count(), 2)
         self.assertEqual(MenuItem.objects.filter(name="Chicken Shawarma").count(), 1)
+
+
+class QuickFilterTests(BaseTest):
+    URL = "/api/quick-filters/"
+
+    def test_starting_chips_are_there_and_public(self):
+        self.client.credentials()
+        labels = [c["label"] for c in self.client.get(self.URL).json()]
+        self.assertEqual(labels[:4], ["Burgers", "Shawarma", "Fries", "Pizza"])  # the old hard-coded chips, in order
+        self.assertIn("Biryani", labels)
+        self.assertEqual(labels[-1], "Drinks")
+
+    def test_only_admin_can_change_chips(self):
+        chip = {"label": "Karahi", "emoji": "🥘", "keywords": "karahi"}
+        self.client.credentials()
+        self.assertEqual(self.client.post(self.URL, chip, format="json").status_code, 401)
+        self.auth_as("alpha")
+        self.assertEqual(self.client.post(self.URL, chip, format="json").status_code, 403)
+        burgers = QuickFilter.objects.get(label="Burgers")
+        self.assertEqual(self.client.delete(f"{self.URL}{burgers.id}/").status_code, 403)
+        self.assertTrue(QuickFilter.objects.filter(label="Burgers").exists())
+
+    def test_admin_adds_edits_and_deletes_a_chip(self):
+        self.auth_as("boss")
+        res = self.client.post(self.URL, {"label": " Karahi ", "emoji": "🥘", "keywords": "Karahi,  HANDI ,,"}, format="json")
+        self.assertEqual(res.status_code, 201)
+        chip = res.json()
+        self.assertEqual((chip["label"], chip["keywords"]), ("Karahi", "karahi, handi"))  # tidied up
+        self.assertEqual(chip["position"], QuickFilter.objects.order_by("-position").first().position)  # added last
+        res = self.client.patch(f"{self.URL}{chip['id']}/", {"label": "Karahi & Handi"}, format="json")
+        self.assertEqual(res.json()["label"], "Karahi & Handi")
+        self.assertEqual(self.client.delete(f"{self.URL}{chip['id']}/").status_code, 204)
+
+    def test_chip_rules(self):
+        self.auth_as("boss")
+        dup = self.client.post(self.URL, {"label": "burgers", "keywords": "x"}, format="json")
+        self.assertEqual(dup.status_code, 400)  # same name, any case
+        no_words = self.client.post(self.URL, {"label": "Soup", "keywords": " , "}, format="json")
+        self.assertEqual(no_words.status_code, 400)
+        drinks_only = self.client.post(self.URL, {"label": "Shakes", "drinks": True}, format="json")
+        self.assertEqual(drinks_only.status_code, 201)  # a drinks chip needs no words
