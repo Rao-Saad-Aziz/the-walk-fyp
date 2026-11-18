@@ -49,11 +49,33 @@ npm run dev:lan
 Vite prints a `Network:` address such as `http://192.168.1.5:5173` — open that on the phone.
 Django can stay on 127.0.0.1; the phone only talks to Vite.
 
+## Running it again (after the first setup)
+Everything is already installed, so only two commands are needed, each in its own terminal:
+
+**Terminal 1 — backend**
+```bash
+cd backend
+source venv/bin/activate        # Windows: venv\Scripts\Activate.ps1
+python manage.py runserver
+```
+**Terminal 2 — frontend**
+```bash
+cd frontend
+npm run dev                     # or: npm run dev:lan  (to open it from a phone)
+```
+Open http://localhost:5173. Press `Ctrl + C` in each terminal to stop.
+
+- Your data (restaurants, menus, orders, quick filters) is kept in `backend/db.sqlite3`,
+  so there's no need to run the seed commands again.
+- Pulled new code from GitHub? Run `python manage.py migrate` once before `runserver`.
+
 ## Demo login accounts
 - Admin: `admin` / `admin123`
 - Holihens: `holihens` / `holihens123`
 - Pizza Melts: `pizzamelts` / `pizzamelts123`
 - The Grill: `thegrill` / `thegrill123`
+- Biryani House: `biryanihouse` / `biryanihouse123` (added by `seed_test_data`)
+- Sweet Tooth: `sweettooth` / `sweettooth123` (added by `seed_test_data`; starts closed for orders)
 
 These are for localhost demos only. New passwords must pass Django's password rules
 (8+ characters, not too common, not all numbers, not too similar to the username).
@@ -70,7 +92,7 @@ python manage.py test core
 ```
 Covers login and data isolation between restaurants, password rules, the order workflow,
 private order tracking, upload checks, rate limits, menu editing, open/closed and sold-out rules,
-notes, requesting and paying the bill, the admin sales report, customer reviews and drinks (54 tests). Uses a temporary database, never `db.sqlite3`.
+notes, requesting and paying the bill, the admin sales report, customer reviews, drinks and quick filters (58 tests). Uses a temporary database, never `db.sqlite3`.
 
 ## Features
 - Separate login for admin and restaurant accounts; each restaurant only sees its own menu and orders
