@@ -138,6 +138,82 @@ frontend/src/
   lib/                    api client, types, constants, small helpers, motion.ts (anime.js helpers)
 ```
 
+## Deploy to PythonAnywhere (free)
+The whole site runs as one Django app at `https://YOURNAME.pythonanywhere.com`: Django serves the
+API, the built React app and uploaded images. SQLite and images live on PythonAnywhere's disk, so
+data survives restarts. Below, replace `YOURNAME` with your PythonAnywhere username.
+
+**1. Build the frontend on your computer** (the free plan has no up-to-date Node.js):
+```bash
+cd frontend
+npm install
+npm run build
+zip -r dist.zip dist
+```
+Sign up at https://www.pythonanywhere.com (Beginner account), open **Files**, and upload
+`frontend/dist.zip` to `/home/YOURNAME/`.
+
+**2. Get the code and install it**: open **Consoles → Bash**:
+```bash
+git clone https://github.com/mubashir1255/the-walk-fyp.git
+cd the-walk-fyp
+unzip ~/dist.zip -d frontend
+mkvirtualenv --python=python3.11 thewalk     # 3.11 or newer
+pip install -r backend/requirements.txt
+```
+(If the GitHub repo is private, clone with a personal access token as the password.)
+
+**3. Configure**: still in the console:
+```bash
+cd ~/the-walk-fyp/backend
+cat > .env <<EOT
+DJANGO_DEBUG=0
+DJANGO_SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(50))")
+DJANGO_ALLOWED_HOSTS=YOURNAME.pythonanywhere.com
+CSRF_TRUSTED_ORIGINS=https://YOURNAME.pythonanywhere.com
+EOT
+python manage.py migrate
+python manage.py seed_demo            # plus seed_test_data if you want sample orders
+python manage.py collectstatic --noinput
+python manage.py changepassword admin # do this for every demo account you keep
+```
+
+**4. Create the web app**: **Web → Add a new web app → Manual configuration**, same Python version. Then on the Web tab:
+- **Virtualenv:** `/home/YOURNAME/.virtualenvs/thewalk`
+- **Source code:** `/home/YOURNAME/the-walk-fyp/backend`
+- **WSGI configuration file**: click it, delete everything, and paste:
+  ```python
+  import os, sys
+  sys.path.insert(0, "/home/YOURNAME/the-walk-fyp/backend")
+  os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
+  from django.core.wsgi import get_wsgi_application
+  application = get_wsgi_application()
+  ```
+- **Static files** (optional but faster):
+
+  | URL | Directory |
+  |---|---|
+  | `/static/` | `/home/YOURNAME/the-walk-fyp/backend/staticfiles` |
+  | `/media/` | `/home/YOURNAME/the-walk-fyp/backend/media` |
+  | `/assets/` | `/home/YOURNAME/the-walk-fyp/frontend/dist/assets` |
+- **Force HTTPS:** on.
+
+Press **Reload** and open `https://YOURNAME.pythonanywhere.com`. If something fails, check the
+**error log** link on the Web tab.
+
+**Free plan notes:** log in and click **"Run until 3 months from today"** on the Web tab before it
+expires, or the site is switched off. Disk space is 512 MB, so keep uploaded images reasonable.
+
+**Updating the live site** after you change code:
+```bash
+# on your computer: build again and upload the new dist.zip to /home/YOURNAME/
+cd ~/the-walk-fyp && git pull
+rm -rf frontend/dist && unzip ~/dist.zip -d frontend
+workon thewalk
+cd backend && pip install -r requirements.txt && python manage.py migrate && python manage.py collectstatic --noinput
+```
+Then press **Reload** on the Web tab. Download `backend/db.sqlite3` from **Files** now and then as a backup.
+
 ## Important notes
 This is a university project development build, not a security-audited production system.
-Do not expose Django's development server to the public internet.
+Do not expose Django's development server (`runserver`) to the public internet; use the deployment steps above.
